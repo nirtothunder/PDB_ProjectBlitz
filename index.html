@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Players — Project Blitz</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/nirtothunder/PDB_ProjectBlitz@main/PlayerDatabase.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script src="https://cdn.jsdelivr.net/gh/nirtothunder/PDB_ProjectBlitz@main/PlayerDatabase.js" defer></script>
+</head>
+<body>
+    <div class="background">
+        <div class="orb one"></div>
+        <div class="orb two"></div>
+        <div class="orb three"></div>
+    </div>
+
+    <div class="page">
+        <header class="topbar">
+            <div class="brand">
+                <span>PROJECT BLITZ</span>
+            </div>
+            <div class="topbar-right">
+                <div class="top-status">
+                    <span class="live-dot"></span>
+                    PLAYER DATABASE
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <section id="searchPage">
+                <div class="hero">
+                    <div class="eyebrow">PLAYER DATABASE SYSTEM</div>
+                    <h1><span class="plain-text" data-i18n="searchWord">SEARCH</span> <span data-i18n="playersWord">PLAYERS</span></h1>
+                    <p class="subtitle" data-i18n="subtitle">Поиск профилей игроков, проверок, статусов и записей модерации.</p>
+                </div>
+
+                <div class="panel search-panel">
+                    <label class="search-label" for="searchInput" data-i18n="searchPlayer">Поиск игрока</label>
+                    <div class="search-row">
+                        <div class="search-input-wrap">
+                            <span class="search-symbol">⌕</span>
+                            <input id="searchInput" class="search-input"
+                                   placeholder="Введите никнейм или UserID..."
+                                   data-i18n-placeholder="searchPlaceholder"
+                                   autocomplete="off">
+                        </div>
+                        <button class="search-button" id="searchButton" data-i18n="findPlayer">НАЙТИ ИГРОКА →</button>
+                    </div>
+                    <div class="search-hint" data-i18n="searchHint">Поиск по Nickname, UserID, UserID32 и UserID64</div>
+                </div>
+
+                <div class="section-heading">
+                    <div class="section-title" data-i18n="searchResults">Результаты поиска</div>
+                    <div class="counter" id="resultCount">0 PLAYERS</div>
+                </div>
+
+                <div class="results" id="searchResults"></div>
+            </section>
+
+            <section id="profilePage" hidden>
+                <button class="back-button" id="backButton" data-i18n="back">← Назад к поиску</button>
+
+                <div class="profile-hero" id="profileHero">
+                    <img class="avatar" id="playerAvatar" alt="">
+                    <div>
+                        <div class="profile-name" id="playerNickname"></div>
+                        <div class="profile-indicator" id="profileIndicator"></div>
+                    </div>
+                </div>
+
+                <div class="panel profile-section">
+                    <div class="section-label" data-i18n="mainInfo">Основная информация</div>
+                    <div class="data-grid" id="playerData"></div>
+                </div>
+
+                <div class="panel profile-section">
+                    <div class="section-label" data-i18n="systemChecks">Проверки системы</div>
+                    <div class="check-grid" id="playerChecks"></div>
+                </div>
+
+                <div class="panel profile-section">
+                    <div class="section-heading" style="margin:0 0 17px">
+                        <div class="section-label" style="margin:0" data-i18n="moderationRecords">Moderation records</div>
+                        <div class="counter" id="banCount">0 RECORDS</div>
+                    </div>
+                    <div class="ban-list" id="communityBans"></div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="footer">
+            <span>PLAYER DATABASE · <strong>PROJECT BLITZ</strong></span>
+            <span>SEARCH PLAYERS SYSTEM</span>
+        </footer>
+    </div>
+    <div class="settings-wrap">
+        <button class="settings-button"
+                id="settingsButton"
+                type="button"
+                aria-label="Настройки"
+                aria-expanded="false">
+            ⚙
+        </button>
+
+        <div class="settings-panel" id="settingsPanel" hidden>
+            <div class="settings-title" data-i18n="settings">НАСТРОЙКИ</div>
+
+            <label class="settings-option">
+                <span data-i18n="lowMode">Режим низкой нагрузки</span>
+                <input type="checkbox" id="lowModeToggle">
+            </label>
+
+            <label class="settings-language">
+                <span data-i18n="language">Язык</span>
+                <select id="languageSelect">
+                    <option value="ru">Русский</option>
+                    <option value="en">English</option>
+                </select>
+            </label>
+        </div>
+    </div>
+    <div class="admin-overlay" id="adminOverlay">
+        <div class="admin-window">
+            <div class="admin-top">
+                <div class="admin-heading">
+                    玩家数据库编辑器
+                    <span data-i18n="adminSubtitle">本地测试面板 · 按键 L</span>
+                </div>
+                <button class="close-button" id="closeAdmin">×</button>
+            </div>
+
+            <div class="admin-body">
+                <aside class="admin-sidebar">
+                    <button class="admin-add" id="addPlayer" data-i18n="addPlayer">＋ 添加玩家</button>
+                    <div class="admin-sidebar-title" data-i18n="playersInDatabase">数据库中的玩家</div>
+                    <div class="admin-player-list" id="adminPlayerList"></div>
+                </aside>
+
+                <div class="admin-editor">
+                    <div class="editor-title" id="editorTitle">选择一名玩家</div>
+
+                    <form id="playerForm">
+                        <div class="form-grid">
+                            <div class="form-divider">基本信息</div>
+
+                            <div class="field">
+                                <label for="fNickname">昵称</label>
+                                <input id="fNickname" required placeholder="玩家昵称">
+                            </div>
+
+                            <div class="field">
+                                <label for="fAvatar">头像 URL</label>
+                                <input id="fAvatar" placeholder="https://...">
+                            </div>
+
+                            <div class="field">
+                                <label for="fUserID">用户 ID</label>
+                                <input id="fUserID">
+                            </div>
+
+                            <div class="field">
+                                <label for="fUserID32">UserID32</label>
+                                <input id="fUserID32">
+                            </div>
+
+                            <div class="field">
+                                <label for="fUserID64">UserID64</label>
+                                <input id="fUserID64">
+                            </div>
+
+                            <div class="field">
+                                <label for="fProfileUrl">个人资料链接</label>
+                                <input id="fProfileUrl" placeholder="#">
+                            </div>
+
+                            <div class="field">
+                                <label for="fCreated">创建时间</label>
+                                <input id="fCreated">
+                            </div>
+
+                            <div class="field">
+                                <label for="fUpdated">更新时间</label>
+                                <input id="fUpdated">
+                            </div>
+
+                            <div class="field">
+                                <label for="fWasOnline">上次在线时间</label>
+                                <input id="fWasOnline">
+                            </div>
+
+                            <div class="field">
+                                <label for="fLastChecked">最后检查时间</label>
+                                <input id="fLastChecked">
+                            </div>
+
+                            <div class="form-divider">状态</div>
+
+                            <div class="field">
+                                <label for="fStatus">连接状态</label>
+                                <select id="fStatus">
+                                    <option>在线</option>
+                                    <option>离线</option>
+                                    <option>未知</option>
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label for="fGameBan">游戏封禁</label>
+                                <select id="fGameBan">
+                                    <option value="false">否</option>
+                                    <option value="true">是</option>
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label for="fHiddenStatus">昵称前显示的身份</label>
+                                <select id="fHiddenStatus">
+                                    <option value="player">PLAYER</option>
+                                    <option value="unfair">UNFAIR PLAYER</option>
+                                    <option value="cheater">CHEATER</option>
+                                    <option value="developer">DEVELOPER</option>
+                                    <option value="moderator">MODERATOR</option>
+                                    <option value="administrator">ADMINISTRATOR</option>
+                                    <option value="notorious">NOTORIOUS</option>
+                                </select>
+                            </div>
+
+                            <div class="field">
+                                <label for="fPrivacy">个人资料隐私</label>
+                                <select id="fPrivacy">
+                                    <option>公开</option>
+                                    <option>私密</option>
+                                    <option>未知</option>
+                                </select>
+                            </div>
+
+                            <div class="form-divider"></div>
+
+                            <div class="checks-grid">
+                                <div class="field">
+                                    <label for="fCheat">作弊记录</label>
+                                    <select id="fCheat">
+                                        <option>Clean</option>
+                                        <option>Flagged</option>
+                                        <option>Banned</option>
+                                        <option>Unknown</option>
+                                    </select>
+                                </div>
+
+                                <div class="field">
+                                    <label for="fCommunity">社区封禁</label>
+                                    <select id="fCommunity">
+                                        <option>Clean</option>
+                                        <option>Flagged</option>
+                                        <option>Banned</option>
+                                        <option>Unknown</option>
+                                    </select>
+                                </div>
+
+                                <div class="field">
+                                    <label for="fGameBans">游戏封禁记录</label>
+                                    <select id="fGameBans">
+                                        <option>Clean</option>
+                                        <option>Flagged</option>
+                                        <option>Banned</option>
+                                        <option>Unknown</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-divider"></div>
+
+                            <div class="field full">
+                                <label for="fBans">版主记录</label>
+                                <textarea id="fBans" spellcheck="false"></textarea>
+                            </div>
+                        </div>
+
+                        <div class="admin-actions">
+                            <button class="save-button" type="submit">保存玩家</button>
+                            <button type="button" id="duplicatePlayer">复制玩家</button>
+                            <button class="delete-button" type="button" id="deletePlayer">删除玩家</button>
+                        </div>
+
+                        <div class="admin-hint">版主记录请使用 JSON 数组格式。若要添加多条记录，请将它们用逗号分隔并放在方括号内。</div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+</body>
+</html>
